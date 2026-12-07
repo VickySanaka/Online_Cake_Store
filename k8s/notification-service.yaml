@@ -1,0 +1,69 @@
+# notification-service — Deployment + Service
+# NOTE: replicas is 1. Each replica would independently subscribe to
+# event-bus, so with 2+ replicas the same order.completed event would
+# fire multiple duplicate notifications. A real broker (RabbitMQ/Kafka)
+# solves this with consumer groups; documented as a known limitation of
+# the simplified event-bus here.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notification-service
+  labels:
+    app: notification-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: notification-service
+  template:
+    metadata:
+      labels:
+        app: notification-service
+    spec:
+      containers:
+        - name: notification-service
+          image: cake-delight/notification-service:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 4004
+          env:
+            - name: MONGODB_URI
+              value: "mongodb://mongodb:27017"
+            - name: EVENT_BUS_URL
+              value: "http://event-bus:4005"
+            - name: SELF_URL
+              value: "http://notification-service:4004"
+            - name: GMAIL_USER
+              valueFrom:
+                secretKeyRef:
+                  name: cake-delight-secrets
+                  key: GMAIL_USER
+            - name: GMAIL_APP_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: cake-delight-secrets
+                  key: GMAIL_APP_PASSWORD
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 4004
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 4004
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notification-service
+spec:
+  selector:
+    app: notification-service
+  ports:
+    - port: 4004
+      targetPort: 4004
+  type: ClusterIP

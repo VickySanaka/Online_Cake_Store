@@ -1,0 +1,13 @@
+{
+  "name": "event-bus",
+  "version": "1.0.0",
+  "description": "Lightweight in-memory pub/sub over HTTP, simulating a message broker for order-completion events",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "cors": "^2.8.5"
+  }
+}

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CakeDelight</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">🎂 CakeDelight</div>
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="browse">Browse</button>
+      <button class="tab-btn" data-tab="basket">Basket <span id="basketCount" class="badge">0</span></button>
+      <button class="tab-btn" data-tab="orders">My Orders</button>
+    </nav>
+    <div id="authArea" class="identity">
+      <!-- Filled in by app.js: either a "Login / Register" button, or
+           "Hi, {name}" + Logout, depending on auth state. -->
+    </div>
+  </header>
+
+  <main>
+    <!-- BROWSE TAB -->
+    <section id="tab-browse" class="tab-panel active">
+      <div class="filters">
+        <input id="filterName" type="text" placeholder="Search by name..." />
+        <select id="filterCategory">
+          <option value="">All categories</option>
+        </select>
+        <input id="filterMinPrice" type="number" placeholder="Min ₹" min="0" />
+        <input id="filterMaxPrice" type="number" placeholder="Max ₹" min="0" />
+        <button id="applyFilters">Filter</button>
+        <button id="clearFilters">Clear</button>
+      </div>
+      <div id="cakeGrid" class="cake-grid"></div>
+    </section>
+
+    <!-- BASKET TAB -->
+    <section id="tab-basket" class="tab-panel">
+      <h2>Your Basket</h2>
+      <div id="basketItems" class="basket-items"></div>
+      <div class="basket-summary">
+        <div class="total-row">Total: <strong id="basketTotal">₹0</strong></div>
+        <input id="deliveryAddress" type="text" placeholder="Delivery address" />
+        <button id="checkoutBtn" class="primary-btn">Checkout</button>
+      </div>
+      <div id="checkoutResult"></div>
+    </section>
+
+    <!-- ORDERS TAB -->
+    <section id="tab-orders" class="tab-panel">
+      <h2>My Orders</h2>
+      <div id="ordersList" class="orders-list"></div>
+    </section>
+  </main>
+
+  <!-- Auth modal: Login / Register -->
+  <div id="authModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="auth-tabs">
+        <button class="auth-tab-btn active" data-authtab="login">Login</button>
+        <button class="auth-tab-btn" data-authtab="register">Register</button>
+      </div>
+
+      <form id="loginForm" class="auth-form">
+        <input id="loginEmail" type="email" placeholder="Email" required />
+        <input id="loginPassword" type="password" placeholder="Password" required />
+        <div id="loginError" class="form-error"></div>
+        <button type="submit" class="primary-btn">Log In</button>
+      </form>
+
+      <form id="registerForm" class="auth-form hidden">
+        <input id="registerName" type="text" placeholder="Full name" required />
+        <input id="registerEmail" type="email" placeholder="Email" required />
+        <input id="registerPassword" type="password" placeholder="Password (min 6 characters)" required />
+        <div id="registerError" class="form-error"></div>
+        <button type="submit" class="primary-btn">Create Account</button>
+      </form>
+
+      <div class="modal-actions">
+        <button id="cancelAuth" type="button">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rating modal -->
+  <div id="ratingModal" class="modal hidden">
+    <div class="modal-content">
+      <h3 id="ratingCakeName">Rate this cake</h3>
+      <div class="stars" id="starPicker">
+        <span data-star="1">★</span>
+        <span data-star="2">★</span>
+        <span data-star="3">★</span>
+        <span data-star="4">★</span>
+        <span data-star="5">★</span>
+      </div>
+      <textarea id="ratingComment" placeholder="Comment (optional)"></textarea>
+      <div class="modal-actions">
+        <button id="cancelRating">Cancel</button>
+        <button id="submitRating" class="primary-btn">Submit Rating</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reviews modal — shows individual ratings/comments for a cake -->
+  <div id="reviewsModal" class="modal hidden">
+    <div class="modal-content reviews-modal-content">
+      <h3 id="reviewsCakeName">Reviews</h3>
+      <div id="reviewsList" class="reviews-list"></div>
+      <button id="closeReviews" class="close-modal-btn">Close</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,155 @@
+# docker-compose.yml — run the entire Cake Delight system with one command:
+#   docker compose up --build
+#
+# Services talk to each other using their service name as hostname
+# (Docker's built-in DNS), e.g. http://catalog-service:4001 — the same
+# pattern Kubernetes uses with ClusterIP Services, so this file mirrors
+# the k8s/ manifests closely.
+#
+# JWT_SECRET must be identical across auth-service and api-gateway — set
+# it once here via the top-level x-jwt-secret anchor so it can't drift.
+version: "3.9"
+
+x-jwt-secret: &jwt_secret "cakedelight-dev-secret-change-in-production"
+
+services:
+  mongodb:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  event-bus:
+    build: ./event-bus
+    ports:
+      - "4005:4005"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:4005/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  catalog-service:
+    build: ./catalog-service
+    ports:
+      - "4001:4001"
+    environment:
+      MONGODB_URI: mongodb://mongodb:27017
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:4001/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  order-service:
+    build: ./order-service
+    ports:
+      - "4002:4002"
+    environment:
+      MONGODB_URI: mongodb://mongodb:27017
+      CATALOG_SERVICE_URL: http://catalog-service:4001
+      EVENT_BUS_URL: http://event-bus:4005
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      catalog-service:
+        condition: service_healthy
+      event-bus:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:4002/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  rating-service:
+    build: ./rating-service
+    ports:
+      - "4003:4003"
+    environment:
+      MONGODB_URI: mongodb://mongodb:27017
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:4003/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  notification-service:
+    build: ./notification-service
+    ports:
+      - "4004:4004"
+    environment:
+      MONGODB_URI: mongodb://mongodb:27017
+      EVENT_BUS_URL: http://event-bus:4005
+      SELF_URL: http://notification-service:4004
+      # Set your real Gmail credentials via a .env file next to this
+      # compose file (docker compose reads .env automatically) — see
+      # notification-service/.env.example for the variable names.
+      GMAIL_USER: ${GMAIL_USER:-}
+      GMAIL_APP_PASSWORD: ${GMAIL_APP_PASSWORD:-}
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      event-bus:
+        condition: service_healthy
+
+  auth-service:
+    build: ./auth-service
+    ports:
+      - "4006:4006"
+    environment:
+      MONGODB_URI: mongodb://mongodb:27017
+      JWT_SECRET: *jwt_secret
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:4006/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  api-gateway:
+    build: ./api-gateway
+    ports:
+      - "5001:5000"
+    environment:
+      JWT_SECRET: *jwt_secret
+      AUTH_SERVICE_URL: http://auth-service:4006
+      CATALOG_SERVICE_URL: http://catalog-service:4001
+      ORDER_SERVICE_URL: http://order-service:4002
+      RATING_SERVICE_URL: http://rating-service:4003
+      NOTIFICATION_SERVICE_URL: http://notification-service:4004
+    depends_on:
+      auth-service:
+        condition: service_healthy
+      catalog-service:
+        condition: service_healthy
+      order-service:
+        condition: service_healthy
+      rating-service:
+        condition: service_healthy
+      notification-service:
+        condition: service_started
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "4000:4000"
+    depends_on:
+      - api-gateway
+
+volumes:
+  mongo-data:

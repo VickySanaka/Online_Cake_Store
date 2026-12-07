@@ -1,0 +1,22 @@
+# seed-job.yaml — run this ONCE after mongodb and catalog-service are up,
+# to populate the cakes collection:
+#   kubectl apply -f k8s/seed-job.yaml
+#   kubectl logs job/catalog-seed        # confirm "Seeded 7 cakes..."
+#   kubectl delete job catalog-seed      # clean up, safe to re-run later
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: catalog-seed
+spec:
+  template:
+    spec:
+      containers:
+        - name: catalog-seed
+          image: cake-delight/catalog-service:latest
+          imagePullPolicy: Never
+          command: ["node", "seed.js"]
+          env:
+            - name: MONGODB_URI
+              value: "mongodb://mongodb:27017"
+      restartPolicy: Never
+  backoffLimit: 2

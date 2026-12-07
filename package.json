@@ -1,0 +1,13 @@
+{
+  "name": "cake-delight",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Runs every Cake Delight microservice + frontend together with one command.",
+  "scripts": {
+    "start": "concurrently -k -n catalog,eventbus,order,rating,notif,auth,gateway,frontend -c blue,yellow,green,magenta,cyan,red,white,gray \"npm start --prefix catalog-service\" \"npm start --prefix event-bus\" \"npm start --prefix order-service\" \"npm start --prefix rating-service\" \"npm start --prefix notification-service\" \"npm start --prefix auth-service\" \"npm start --prefix api-gateway\" \"npm start --prefix frontend\"",
+    "install-all": "npm install --prefix catalog-service && npm install --prefix event-bus && npm install --prefix order-service && npm install --prefix rating-service && npm install --prefix notification-service && npm install --prefix auth-service && npm install --prefix api-gateway && npm install --prefix frontend"
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.1"
+  }
+}

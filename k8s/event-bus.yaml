@@ -1,0 +1,52 @@
+# event-bus — Deployment + Service
+# NOTE: replicas is intentionally 1. This event-bus keeps subscriptions
+# in memory, so multiple replicas would each have a different, incomplete
+# subscriber list. For production you'd replace this with a real message
+# broker (RabbitMQ/Kafka) which is built to run as a scalable cluster —
+# see README for that migration note.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: event-bus
+  labels:
+    app: event-bus
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: event-bus
+  template:
+    metadata:
+      labels:
+        app: event-bus
+    spec:
+      containers:
+        - name: event-bus
+          image: cake-delight/event-bus:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 4005
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 4005
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 4005
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: event-bus
+spec:
+  selector:
+    app: event-bus
+  ports:
+    - port: 4005
+      targetPort: 4005
+  type: ClusterIP
